@@ -8,6 +8,8 @@ import json
 from pathlib import Path
 from datetime import datetime
 
+SITE_URL = "https://timvanzanten.com"
+
 
 def load_resume_content():
     """Load resume content from JSON file"""
@@ -29,7 +31,7 @@ def generate_person_schema(content):
         "name": common['name'],
         "givenName": common['name'].split()[0],
         "familyName": common['name'].split()[-1],
-        "url": f"https://{common['website']}",
+        "url": SITE_URL,
         "email": common['email'],
         "telephone": common['phone'],
         "jobTitle": "Creative Producer & Researcher",
@@ -40,7 +42,7 @@ def generate_person_schema(content):
         },
         "sameAs": [
             f"https://{common['linkedin']}",
-            f"https://{common['website']}"
+            SITE_URL
         ],
         "knowsAbout": [
             "Event Coordination",
@@ -56,6 +58,16 @@ def generate_person_schema(content):
     }
     
     return schema
+
+
+def generate_website_schema(content):
+    return {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "@id": f"{SITE_URL}/#website",
+        "url": SITE_URL,
+        "name": content['common']['name'],
+    }
 
 
 def generate_breadcrumb_schema():
@@ -175,7 +187,7 @@ def generate_professional_service_schema(content):
         "@type": "ProfessionalService",
         "name": f"{common['name']} - Consulting & Production",
         "description": content['profile']['en'],
-        "url": f"https://{common['website']}",
+        "url": SITE_URL,
         "email": common['email'],
         "telephone": common['phone'],
         "areaServed": [
@@ -208,12 +220,12 @@ def generate_organization_schema(content):
         "@context": "https://schema.org",
         "@type": "Organization",
         "name": common['name'],
-        "url": f"https://{common['website']}",
-        "logo": f"https://{common['website']}/static/Favicon/android-chrome-512x512.png",
+        "url": SITE_URL,
+        "logo": f"{SITE_URL}/static/Favicon/android-chrome-512x512.png",
         "description": content['brand']['en'],
         "sameAs": [
             f"https://{common['linkedin']}",
-            f"https://{common['website']}"
+            SITE_URL
         ],
         "contactPoint": {
             "@type": "ContactPoint",
@@ -239,22 +251,22 @@ def generate_about_page_schema(content):
             # Main person profile
             {
                 "@type": "Person",
-                "@id": f"https://{common['website']}/about#person",
+                "@id": f"{SITE_URL}/about#person",
                 "name": common['name'],
-                "url": f"https://{common['website']}/about",
+                "url": f"{SITE_URL}/about",
                 "description": content['profile']['en'],
-                "image": f"https://{common['website']}/static/Favicon/android-chrome-512x512.png",
+                "image": f"{SITE_URL}/static/Favicon/android-chrome-512x512.png",
                 "sameAs": [
                     f"https://{common['linkedin']}",
-                    f"https://{common['website']}"
+                    SITE_URL
                 ]
             },
             # Professional services offered
             {
                 "@type": "ProfessionalService",
-                "@id": f"https://{common['website']}/about#services",
+                "@id": f"{SITE_URL}/about#services",
                 "provider": {
-                    "@id": f"https://{common['website']}/about#person"
+                    "@id": f"{SITE_URL}/about#person"
                 },
                 "serviceType": [
                     "Event Coordination & Festival Production",
@@ -267,19 +279,19 @@ def generate_about_page_schema(content):
             # Breadcrumb navigation
             {
                 "@type": "BreadcrumbList",
-                "@id": f"https://{common['website']}/about#breadcrumb",
+                "@id": f"{SITE_URL}/about#breadcrumb",
                 "itemListElement": [
                     {
                         "@type": "ListItem",
                         "position": 1,
                         "name": "Home",
-                        "item": f"https://{common['website']}"
+                        "item": SITE_URL
                     },
                     {
                         "@type": "ListItem",
                         "position": 2,
                         "name": "About",
-                        "item": f"https://{common['website']}/about"
+                        "item": f"{SITE_URL}/about"
                     }
                 ]
             }
@@ -339,6 +351,7 @@ def generate_all_schemas(content):
     """
     schemas = {
         'person': generate_person_schema(content),
+        'website': generate_website_schema(content),
         'breadcrumb': generate_breadcrumb_schema(),
         'organization': generate_organization_schema(content),
         'professional_service': generate_professional_service_schema(content),
@@ -360,6 +373,10 @@ def get_schema_script_tags(schemas):
     # Add person schema
     scripts.append(
         f'<script type="application/ld+json">\n{json.dumps(schemas["person"], indent=2)}\n</script>'
+    )
+
+    scripts.append(
+        f'<script type="application/ld+json">\n{json.dumps(schemas["website"], indent=2)}\n</script>'
     )
     
     # Add breadcrumb schema
