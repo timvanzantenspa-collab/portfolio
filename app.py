@@ -1,6 +1,6 @@
 #Runs from timvanzantenspam@gmail.com on render, on timvanzantenspa@gmail.com github
-#Passw in render: ADMIN_PASSWORD
 from flask import Flask, abort, render_template, jsonify, request, redirect, url_for, session, send_file, send_from_directory
+from werkzeug.middleware.proxy_fix import ProxyFix
 from PIL import Image, ImageOps
 import markdown
 import nh3
@@ -31,6 +31,7 @@ from werkzeug.utils import secure_filename
 from generate_jsonld import generate_all_schemas, load_resume_content, get_schema_script_tags, get_about_page_script_tags
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.config.update(
     SECRET_KEY=os.environ.get('SECRET_KEY') or secrets.token_hex(32),
     SESSION_COOKIE_HTTPONLY=True,
@@ -53,6 +54,13 @@ TRANSLATION_API_URL = 'https://api.mymemory.translated.net/get'
 TRANSLATION_DAILY_LIMIT = 5000
 TRANSLATION_SEGMENT_MARKER = '\n[[TVZ-SEGMENT-8D4F]]\n'
 ADMIN_PASSWORD = os.environ.get('ADMIN_PASSWORD', '')
+if not os.environ.get('SECRET_KEY'):
+    import logging as _logging
+    _logging.getLogger(__name__).warning(
+        'SECRET_KEY is not set. A random key will be generated on every restart, '
+        'invalidating all sessions and CSRF tokens. '
+        'Set SECRET_KEY as a persistent environment variable.'
+    )
 GITHUB_REPOSITORY = os.environ.get('GITHUB_REPOSITORY', 'timvanzantenspa-collab/portfolio')
 ADMIN_IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.webp'}
 ADMIN_VIDEO_EXTENSIONS = {'.mp4', '.webm'}
@@ -2233,6 +2241,20 @@ def admin_delete_project(filename):
 
 @app.after_request
 def add_security_headers(response):
+    response.headers.setdefault(
+        'Content-Security-Policy',
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; "
+        "frame-src https://www.youtube.com https://www.youtube-nocookie.com "
+            "https://www.instagram.com https://w.soundcloud.com "
+            "https://open.spotify.com https://www.vimeo.com; "
+        "img-src 'self' data: https:; "
+        "media-src 'self' https:; "
+        "connect-src 'self'; "
+        "object-src 'none'; "
+        "base-uri 'self';"
+    )
     response.headers.setdefault('X-Content-Type-Options', 'nosniff')
     response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
     response.headers.setdefault('X-Frame-Options', 'DENY')
