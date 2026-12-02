@@ -40,6 +40,12 @@ class ContactChallengeTests(unittest.TestCase):
             self.assertNotIn('"email":', html)
             self.assertIn('garden-bot@example.invalid', html)
             self.assertIn('/static/garden-wind.js', html)
+            self.assertNotIn('cdnjs.cloudflare.com/ajax/libs/font-awesome', html)
+            tools_position = html.index('contact-canvas-tools')
+            canvas_position = html.index('id="contactCanvas"')
+            palette_position = html.index('id="contactPaletteLabel"')
+            self.assertLess(tools_position, palette_position)
+            self.assertLess(palette_position, canvas_position)
         dutch_home = portfolio_app.app.test_client().get('/', headers={'Accept-Language': 'nl'})
         dutch_html = dutch_home.get_data(as_text=True)
         self.assertIn('Hé! Dus je wilt mijn e-mailadres?', dutch_html)
@@ -158,6 +164,7 @@ class ContactChallengeTests(unittest.TestCase):
             os.environ.pop('PUBLIC_CONTACT_EMAIL', None)
             response = self.client.post('/api/contact/challenge/start', json={})
         self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json['error'], 'not_configured')
         self.assertNotIn('email', response.json)
 
     def test_email_reveal_token_expires(self):

@@ -72,36 +72,36 @@
 }
 
 .contact-mini-garden {
-    width: min(840px, 100%);
-    margin: 12px auto 0;
-    padding-top: 8px;
-    border-top: 1px solid #e5e5ee;
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 4px auto 0;
 }
 
 .contact-garden-flowers {
-    display: grid;
-    grid-template-columns: repeat(10, minmax(0, 1fr));
-    grid-auto-rows: 40px;
-    align-items: center;
-    justify-items: center;
-    gap: 4px;
-    margin-inline: auto;
+    display: flex;
+    width: 100%;
+    height: 52px;
+    align-items: flex-end;
+    justify-content: space-between;
+    border-bottom: 1px solid #e5e5ee;
 }
 
 .contact-garden-flower {
-    display: grid;
-    width: 100%;
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
     height: 100%;
-    place-items: center;
+    align-items: flex-end;
+    justify-content: center;
     margin: 0;
-    transform: translateY(var(--flower-shift)) rotate(var(--flower-tilt));
 }
 
 .contact-garden-flower svg {
     display: block;
     width: auto;
     max-width: 100%;
-    height: 40px;
+    max-height: 100%;
+    height: var(--flower-size, 38px);
     overflow: visible;
 }
 
@@ -111,8 +111,8 @@
 }
 
 .contact-garden-status {
-    min-height: 1em;
-    margin: 5px 0 0 !important;
+    min-height: 0;
+    margin: 0 !important;
     color: #555;
     font-size: 12px !important;
     line-height: 1.3 !important;
@@ -128,28 +128,51 @@
     white-space: nowrap;
 }
 
+.contact-canvas-tools {
+    position: absolute;
+    z-index: 3;
+    top: 12px;
+    left: 12px;
+    display: grid;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, .94);
+    box-shadow: 0 1px 5px rgba(0, 0, 0, .14);
+}
+
 .contact-dialog .contact-palette-label {
-    margin-bottom: 5px;
+    margin: 0;
     font-size: 13px;
     font-weight: 700;
 }
 
 .contact-palette {
     display: flex;
-    gap: 10px;
-    margin-bottom: 0;
+    gap: 8px;
 }
 
 .contact-color {
-    width: 34px;
-    height: 34px;
+    position: relative;
+    width: 30px;
+    height: 30px;
     padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    transition: transform 160ms ease-out;
+}
+
+.contact-color::before {
+    position: absolute;
+    inset: 4px;
     border: 2px solid #fff;
     border-radius: 50%;
     background: var(--contact-color);
     box-shadow: 0 0 0 1px #999;
-    cursor: pointer;
-    transition: transform 160ms ease-out, box-shadow 160ms ease-out;
+    content: "";
+    transition: box-shadow 160ms ease-out;
 }
 
 .contact-color[data-color="blue"] { --contact-color: #0101FF; }
@@ -162,6 +185,10 @@
 }
 
 .contact-color.is-selected {
+    box-shadow: none;
+}
+
+.contact-color.is-selected::before {
     box-shadow: 0 0 0 2px #111;
 }
 
@@ -298,22 +325,97 @@
 }
 
 @media (max-width: 760px) {
+    .contact-dialog {
+        width: calc(100vw - 20px);
+        max-height: calc(100vh - 16px);
+        max-height: calc(100dvh - 16px);
+        padding: clamp(12px, 4vw, 16px);
+    }
+
+    .contact-dialog p {
+        margin-bottom: 5px;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    .contact-dialog .contact-challenge-thanks {
+        margin-bottom: 5px;
+    }
+
     .contact-challenge-layout {
         grid-template-columns: minmax(0, 1fr);
         gap: 14px;
     }
 
-    .contact-garden-flowers {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        grid-auto-rows: 32px;
+    .contact-mini-garden {
+        margin-top: 8px;
     }
 
-    .contact-garden-flower svg {
-        height: 32px;
+    .contact-garden-flowers {
+        height: 40px;
     }
 
     .contact-challenge-drawing {
         grid-row: 2;
+    }
+
+    .contact-canvas {
+        aspect-ratio: 2.4 / 1;
+    }
+
+    .contact-canvas-tools {
+        top: 8px;
+        left: 8px;
+        gap: 3px;
+        padding: 5px 6px;
+    }
+
+    .contact-dialog .contact-palette-label {
+        font-size: 11px;
+        line-height: 1.2;
+    }
+
+    .contact-palette {
+        gap: 4px;
+    }
+
+    .contact-color {
+        width: 32px;
+        height: 32px;
+    }
+
+    .contact-challenge-actions {
+        gap: 6px;
+    }
+
+    .contact-dialog .contact-clear-button,
+    .contact-dialog .contact-reveal-button {
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 8px 6px;
+        font-size: 12px;
+    }
+}
+
+@media (max-width: 760px) and (orientation: landscape) and (min-width: 560px) {
+    .contact-dialog {
+        width: calc(100vw - 16px);
+        max-height: calc(100vh - 12px);
+        max-height: calc(100dvh - 12px);
+        padding: 12px 16px;
+    }
+
+    .contact-challenge-layout {
+        grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr);
+        gap: 14px;
+    }
+
+    .contact-challenge-drawing {
+        grid-row: auto;
+    }
+
+    .contact-garden-flowers {
+        height: 34px;
     }
 
     .contact-canvas {
@@ -347,8 +449,15 @@
     }
 
     .contact-palette .contact-color {
-        width: 30px;
-        height: 30px;
+        width: 27px;
+        height: 27px;
+    }
+
+    .contact-canvas-tools {
+        top: 8px;
+        left: 8px;
+        gap: 4px;
+        padding: 6px 8px;
     }
 
     .contact-canvas {
@@ -360,6 +469,7 @@
     .contact-dialog,
     .contact-dialog::backdrop,
     .contact-color,
+    .contact-color::before,
     .contact-dialog button {
         transition-duration: 0.01ms;
     }

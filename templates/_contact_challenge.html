@@ -11,20 +11,18 @@
                 <label for="contactEmailHoneypot">Leave this email field empty</label>
                 <input id="contactEmailHoneypot" name="email" type="text" tabindex="-1" autocomplete="off" placeholder="garden-bot@example.invalid">
             </div>
-            <p class="contact-palette-label" id="contactPaletteLabel">Choose a drawing color</p>
-            <div class="contact-palette" role="group" aria-labelledby="contactPaletteLabel">
-                <button class="contact-color is-selected" type="button" data-color="blue" aria-pressed="true" aria-label="Use Portfolio blue" title="Portfolio blue"></button>
-                <button class="contact-color" type="button" data-color="coral" aria-pressed="false" aria-label="Use coral" title="Coral"></button>
-                <button class="contact-color" type="button" data-color="sunshine" aria-pressed="false" aria-label="Use sunshine" title="Sunshine"></button>
-                <button class="contact-color" type="button" data-color="mint" aria-pressed="false" aria-label="Use mint" title="Mint"></button>
-            </div>
-            <section class="contact-mini-garden" aria-label="Flower garden">
-                <div class="contact-garden-flowers" id="contactGardenFlowers" role="list"></div>
-                <p class="contact-garden-status" id="contactGardenStatus" role="status" aria-live="polite"></p>
-            </section>
         </section>
         <section class="contact-challenge-drawing">
             <div class="contact-canvas-wrap">
+                <div class="contact-canvas-tools">
+                    <p class="contact-palette-label" id="contactPaletteLabel">Choose a drawing color</p>
+                    <div class="contact-palette" role="group" aria-labelledby="contactPaletteLabel">
+                        <button class="contact-color is-selected" type="button" data-color="blue" aria-pressed="true" aria-label="Use Portfolio blue" title="Portfolio blue"></button>
+                        <button class="contact-color" type="button" data-color="coral" aria-pressed="false" aria-label="Use coral" title="Coral"></button>
+                        <button class="contact-color" type="button" data-color="sunshine" aria-pressed="false" aria-label="Use sunshine" title="Sunshine"></button>
+                        <button class="contact-color" type="button" data-color="mint" aria-pressed="false" aria-label="Use mint" title="Mint"></button>
+                    </div>
+                </div>
                 <canvas class="contact-canvas" id="contactCanvas" width="900" height="540" tabindex="0" role="img" aria-label="Drawing canvas. Use mouse, touch, or stylus to draw a flower. Keyboard: use arrow keys to move and Space to draw."></canvas>
                 <span class="contact-brush-cursor" id="contactBrushCursor" aria-hidden="true"></span>
             </div>
@@ -36,6 +34,10 @@
             <p class="contact-email-result" id="contactEmailResult" hidden>
                 <a id="contactEmailLink"></a>
             </p>
+        </section>
+        <section class="contact-mini-garden" aria-label="Flower garden">
+            <div class="contact-garden-flowers" id="contactGardenFlowers" role="list"></div>
+            <p class="contact-garden-status" id="contactGardenStatus" role="status" aria-live="polite"></p>
         </section>
     </div>
     <div class="contact-challenge-messages" hidden aria-hidden="true">

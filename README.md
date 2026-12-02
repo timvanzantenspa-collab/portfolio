@@ -64,6 +64,8 @@ When `GITHUB_TOKEN` is set, the editor publishes atomic commits through the GitH
 
 The drawing challenge removes the contact address from rendered pages and only returns it from a no-cache server endpoint after the challenge checks pass. A successful drawing earns a one-time email-reveal token that expires after five minutes. Completed drawings are published indefinitely in `/drawings`; each flower stores strokes and its submission date, without an email address or visitor identity. The server limits challenge starts to 10 and email reveals to 5 per hour per IP or session. For these limits it separately keeps HMACs of IP and session identifiers; they expire after an hour and are cleaned up on the next challenge API request. Raw IP addresses are not stored, and rate-limit records are not linked to drawings. Honeypot form fields and a 12-bit SHA-256 proof-of-work check add friction for automated scrapers but cannot stop a determined bot. Both `PUBLIC_CONTACT_EMAIL` and persistent drawing storage must be configured before the challenge is available.
 
+If `/api/contact/challenge/start` returns `not_configured`, set a valid `PUBLIC_CONTACT_EMAIL` in the Render service's Environment settings and redeploy. If `/api/contact/garden` returns `garden_unavailable`, verify the persistent disk is mounted at `/var/data` and the configured SQLite path is writable; the app intentionally does not fall back to ephemeral storage.
+
 ### 3. Run the Server
 
 ```bash

@@ -53,8 +53,8 @@
         const passing = Math.sign(pointerVelocityX) * speed;
 
         return {
-            angle: awayFromPointer * 7 * intensity + passing * 3 * intensity,
-            shift: awayFromPointer * 2.5 * intensity,
+            angle: awayFromPointer * 1.1 * intensity + passing * 0.4 * intensity,
+            shift: awayFromPointer * 0.35 * intensity,
         };
     }
 
@@ -80,10 +80,10 @@
             const centerX = bounds.left + bounds.width / 2;
             const centerY = bounds.top + bounds.height / 2;
             const field = motionTime * 0.00024 + centerX / 280 + centerY / 720;
-            const wind = perlin(field, 1) * 2.8 + perlin(field * 1.7 + 9, 3) * 0.8;
+            const wind = perlin(field, 1) * 0.65 + perlin(field * 1.7 + 9, 3) * 0.2;
             const gust = pointerGust(centerX, centerY, bounds.width, bounds.height, timestamp);
             const lean = wind + gust.angle;
-            const sway = perlin(field + 5.3, 5) * 1.5 + gust.shift;
+            const sway = perlin(field + 5.3, 5) * 0.3 + gust.shift;
             flower.style.transform = `translateX(${sway.toFixed(2)}px) rotate(${lean.toFixed(2)}deg)`;
         }
 

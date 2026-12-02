@@ -40,8 +40,7 @@
         const figure = document.createElement('figure');
         figure.className = 'contact-garden-flower';
         figure.setAttribute('role', 'listitem');
-        figure.style.setProperty('--flower-tilt', `${(Math.random() * 8 - 4).toFixed(1)}deg`);
-        figure.style.setProperty('--flower-shift', `${(Math.random() * 6 - 3).toFixed(1)}px`);
+        figure.style.setProperty('--flower-size', `${(30 + Math.random() * 12).toFixed(1)}px`);
 
         const svg = document.createElementNS(svgNamespace, 'svg');
         svg.setAttribute('viewBox', flower.view_box);
@@ -158,8 +157,7 @@
         const height = canvas.clientHeight;
         if (!stroke.points.length) return;
         context.beginPath();
-        context.strokeStyle = colorButtons.find(button => button.dataset.color === stroke.color)?.dataset.ink
-            || getComputedStyle(colorButtons.find(button => button.dataset.color === stroke.color)).backgroundColor;
+        context.strokeStyle = flowerColors[stroke.color];
         context.fillStyle = context.strokeStyle;
         context.lineWidth = Math.max(3, width * .009);
         context.lineCap = 'round';
