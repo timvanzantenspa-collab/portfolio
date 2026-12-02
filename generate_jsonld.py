@@ -32,7 +32,6 @@ def generate_person_schema(content):
         "givenName": common['name'].split()[0],
         "familyName": common['name'].split()[-1],
         "url": SITE_URL,
-        "email": common['email'],
         "telephone": common['phone'],
         "jobTitle": "Creative Producer & Researcher",
         "description": content['profile']['en'],
@@ -188,7 +187,6 @@ def generate_professional_service_schema(content):
         "name": f"{common['name']} - Consulting & Production",
         "description": content['profile']['en'],
         "url": SITE_URL,
-        "email": common['email'],
         "telephone": common['phone'],
         "areaServed": [
             "Utrecht",
@@ -230,7 +228,6 @@ def generate_organization_schema(content):
         "contactPoint": {
             "@type": "ContactPoint",
             "contactType": "Professional",
-            "email": common['email'],
             "telephone": common['phone']
         }
     }

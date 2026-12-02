@@ -27,6 +27,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/static/Favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/static/Favicon/favicon-16x16.png">
     <link rel="manifest" href="/static/Favicon/site.webmanifest">
+    <link rel="stylesheet" href="/static/contact-challenge.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         * {
@@ -1861,7 +1862,7 @@
         <nav class="hero-socials" id="heroSocials" aria-label="Social profiles">
             <a href="http://instagram.com/timzv" class="hero-social-link" target="_blank" title="Instagram" data-no-translate>Instagram</a>
             <a href="https://www.linkedin.com/in/tim-van-zanten-602672182/" class="hero-social-link" target="_blank" title="LinkedIn" data-no-translate>LinkedIn</a>
-            <a href="mailto:timvanzanten6@gmail.com" class="hero-social-link" title="Email">Email</a>
+            <button type="button" class="hero-social-link" data-contact-trigger title="Email">Email</button>
             <a href="https://soundcloud.com/sound-patrol" class="hero-social-link" target="_blank" title="SoundCloud" data-no-translate>SoundCloud</a>
             <a href="https://open.spotify.com/artist/7pENTqWqH9IpQzcNUc9VYV" class="hero-social-link" target="_blank" title="Spotify" data-no-translate>Spotify</a>
         </nav>
@@ -1942,8 +1943,11 @@
             <div class="search-results" id="searchResults"></div>
         </div>
     </div>
+    {% include '_contact_challenge.html' %}
 
     <script id="initialGalleryData" type="application/json">{{ {'images': initial_gallery, 'captions': initial_captions}|tojson }}</script>
+    <script src="/static/contact-challenge.js" defer></script>
+    <script src="/static/garden-wind.js" defer></script>
     <script>
         let allImages = [];
         let imageCaptions = {};

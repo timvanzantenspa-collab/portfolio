@@ -27,6 +27,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/static/Favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="/static/Favicon/favicon-16x16.png">
     <link rel="manifest" href="/static/Favicon/site.webmanifest">
+    <link rel="stylesheet" href="/static/contact-challenge.css">
     <style>
         .skip-to-content {
             position: absolute;
@@ -381,6 +382,21 @@
         }
 
         .about-text a:hover {
+            text-decoration: underline;
+        }
+
+        .about-text .about-contact-trigger {
+            padding: 0;
+            border: 0;
+            color: #0101FF;
+            background: none;
+            font: inherit;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .about-text .about-contact-trigger:hover {
             text-decoration: underline;
         }
 
@@ -928,7 +944,7 @@
         <div class="hero-socials" id="heroSocials">
             <a href="http://instagram.com/timzv" class="hero-social-link" target="_blank" title="Instagram" data-no-translate>Instagram</a>
             <a href="https://www.linkedin.com/in/tim-van-zanten-602672182/" class="hero-social-link" target="_blank" title="LinkedIn" data-no-translate>LinkedIn</a>
-            <a href="mailto:contact@timvanzanten.nl" class="hero-social-link" title="Email">Email</a>
+            <button type="button" class="hero-social-link" data-contact-trigger title="Email">Email</button>
             <a href="https://soundcloud.com/sound-patrol" class="hero-social-link" target="_blank" title="SoundCloud" data-no-translate>SoundCloud</a>
             <a href="https://open.spotify.com/artist/7pENTqWqH9IpQzcNUc9VYV" class="hero-social-link" target="_blank" title="Spotify" data-no-translate>Spotify</a>
         </div>
@@ -944,7 +960,7 @@
                 I work in cultural production and education. I organize festivals and public programs, teach high school students about AI and digital culture, and do audience research. The goal is always the same: making things clearer, more inclusive, and more beautiful.
             </p>
             <p>
-                I've worked at <a href="https://www.intothegreatwideopen.nl/" data-no-translate>Into The Great Wide Open (ITGWO)</a>, <a href="https://www.nederlandsfilmfestival.nl/" data-no-translate>Nederlands Film Festival (NFF)</a>, <a href="https://www.kaboomfestival.nl/nl/" data-no-translate>Kaboom Animation Festival</a>, <a href="https://www.insciencefestival.nl/" data-no-translate>InScience Film Festival</a>, <a href="https://www.brainwashfestival.nl/" data-no-translate>Brainwash Festival</a>, and others. If you have a project or idea you want to discuss, <a href="mailto:timvanzanten6@gmail.com">send me an email</a>.
+                I've worked at <a href="https://www.intothegreatwideopen.nl/" data-no-translate>Into The Great Wide Open (ITGWO)</a>, <a href="https://www.nederlandsfilmfestival.nl/" data-no-translate>Nederlands Film Festival (NFF)</a>, <a href="https://www.kaboomfestival.nl/nl/" data-no-translate>Kaboom Animation Festival</a>, <a href="https://www.insciencefestival.nl/" data-no-translate>InScience Film Festival</a>, <a href="https://www.brainwashfestival.nl/" data-no-translate>Brainwash Festival</a>, and others. If you have a project or idea you want to discuss, <button type="button" class="about-contact-trigger" data-contact-trigger>send me an email</button>.
             </p>
             <img class="about-signature" src="/static/Liggen Vloeibaar.gif?v=20261120" alt="Liggen">
         </div>
@@ -969,7 +985,10 @@
             <div class="search-results" id="searchResults"></div>
         </div>
     </div>
+    {% include '_contact_challenge.html' %}
 
+    <script src="/static/contact-challenge.js" defer></script>
+    <script src="/static/garden-wind.js" defer></script>
     <script>
         // Title word states
         const wordStates = [0, 0, 0]; // Track state for each word

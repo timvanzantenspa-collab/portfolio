@@ -53,12 +53,16 @@ Open `/admin` to add, edit, group, or remove portfolio projects without editing 
 Configure these environment variables on the server (for Render, use the service's Environment page):
 
 - `ADMIN_PASSWORD` - password for `/admin`.
+- `PUBLIC_CONTACT_EMAIL` - address returned by the drawing challenge after the visitor has spent at least nine seconds, drawn at least three strokes in two or more colors, and completed a small proof-of-work check. Keep it in the host's environment settings; it is not included in page HTML or structured metadata.
+- `CONTACT_DRAWINGS_DB_PATH` - optional SQLite file path; defaults to `/var/data/contact-drawings.sqlite3`. Mount a persistent Render disk at `/var/data` so public gallery submissions survive deploys and restarts.
 - `SECRET_KEY` - a long, random value used to protect the admin session.
 - `GITHUB_TOKEN` - a GitHub token with Contents write access to this repository. Keep it in the host's secret environment settings; never commit it.
 - `GITHUB_REPOSITORY` - optional `owner/repository` override; defaults to `timvanzantenspa-collab/portfolio`.
 - `GIT_BRANCH` - optional push target; defaults to the checked-out branch, or `main` when the checkout is detached.
 
 When `GITHUB_TOKEN` is set, the editor publishes atomic commits through the GitHub API, so the app does not need a local Git remote. The token needs Contents read/write permission and access to the target branch; failed publishing leaves project files untouched. For local use without a token, set `ADMIN_PASSWORD` and `SECRET_KEY` before starting Flask; local Git credential-manager authentication is used instead.
+
+The drawing challenge removes the contact address from rendered pages and only returns it from a no-cache server endpoint after the challenge checks pass. A successful drawing earns a one-time email-reveal token that expires after five minutes. Completed drawings are published indefinitely in `/drawings`; each flower stores strokes and its submission date, without an email address or visitor identity. The server limits challenge starts to 10 and email reveals to 5 per hour per IP or session. For these limits it separately keeps HMACs of IP and session identifiers; they expire after an hour and are cleaned up on the next challenge API request. Raw IP addresses are not stored, and rate-limit records are not linked to drawings. Honeypot form fields and a 12-bit SHA-256 proof-of-work check add friction for automated scrapers but cannot stop a determined bot. Both `PUBLIC_CONTACT_EMAIL` and persistent drawing storage must be configured before the challenge is available.
 
 ### 3. Run the Server
 

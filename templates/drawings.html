@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="{{ language }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A growing, anonymous garden of flowers planted by visitors to Tim van Zanten's portfolio.">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="The little garden | Tim van Zanten">
+    <meta property="og:description" content="A growing, anonymous garden of flowers planted by visitors to Tim van Zanten's portfolio.">
+    <meta property="og:url" content="https://timvanzanten.com/drawings">
+    <meta property="og:image" content="https://timvanzanten.com/static/Favicon/android-chrome-512x512.png">
+    <link rel="canonical" href="https://timvanzanten.com/drawings">
+    <title>The little garden | Tim van Zanten</title>
+    <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="48x48">
+    <link rel="stylesheet" href="/static/drawings.css">
+    <script src="/static/language.js" defer></script>
+</head>
+<body>
+    <main class="drawings-page">
+        <nav class="drawings-nav" aria-label="Main navigation">
+            <a href="/">Back to portfolio</a>
+            <a href="/about">About</a>
+        </nav>
+        <header class="drawings-header">
+            <h1>The little garden</h1>
+            <p>A growing, anonymous garden of flowers planted by visitors to Tim van Zanten's portfolio.</p>
+        </header>
+        {% if drawings %}
+        <div class="drawings-grid">
+            {% for drawing in drawings %}
+            <figure class="drawing-card">
+                <svg viewBox="0 0 900 540" role="img" aria-label="A flower planted by a visitor">
+                    <title>A flower planted by a visitor</title>
+                    <g data-wind-flower>
+                    {% for stroke in drawing.strokes %}
+                    <polyline
+                        points="{% for point in stroke.points %}{{ '%.3f'|format(point[0] * 900) }},{{ '%.3f'|format(point[1] * 540) }}{% if not loop.last %} {% endif %}{% endfor %}"
+                        fill="none"
+                        stroke="{{ drawing_colors[stroke.color] }}"
+                        stroke-width="8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    ></polyline>
+                    {% endfor %}
+                    </g>
+                </svg>
+                <figcaption><span>Planted on</span> {{ drawing.created_at }}</figcaption>
+            </figure>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="drawings-empty">No flowers yet. Be the first to plant one from the portfolio.</p>
+        {% endif %}
+        {% if page_count > 1 %}
+        <nav class="drawings-pagination" aria-label="Gallery pages">
+            {% if page > 1 %}
+            <a rel="prev" href="{{ url_for('public_contact_drawings', page=page - 1) }}">Previous page</a>
+            {% endif %}
+            <span>Page</span> {{ page }} <span>of</span> {{ page_count }}
+            {% if page < page_count %}
+            <a rel="next" href="{{ url_for('public_contact_drawings', page=page + 1) }}">Next page</a>
+            {% endif %}
+        </nav>
+        {% endif %}
+    </main>
+    <script src="/static/garden-wind.js" defer></script>
+</body>
+</html>
