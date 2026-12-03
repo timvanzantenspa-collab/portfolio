@@ -60,7 +60,7 @@ Configure these environment variables on the server (for Render, use the service
 - `GITHUB_REPOSITORY` - optional `owner/repository` override; defaults to `timvanzantenspa-collab/portfolio`.
 - `GIT_BRANCH` - optional push target; defaults to the checked-out branch, or `main` when the checkout is detached.
 
-The root `render.yaml` configures the existing Render web service named `Portfolio`, prompts for `PUBLIC_CONTACT_EMAIL` without storing it in Git, and mounts a 1 GB persistent disk at `/var/data`. Sync the Blueprint in Render after pushing; a persistent disk may incur a charge. Enter the email only in Render's Environment settings.
+The root `render.yaml` configures the existing Render web service named `portfolio`, prompts for `PUBLIC_CONTACT_EMAIL` without storing it in Git, and mounts a 1 GB persistent disk at `/var/data`. Sync the Blueprint in Render after pushing; a persistent disk may incur a charge. Enter the email only in Render's Environment settings.
 
 When `GITHUB_TOKEN` is set, the editor publishes atomic commits through the GitHub API, so the app does not need a local Git remote. The token needs Contents read/write permission and access to the target branch; failed publishing leaves project files untouched. For local use without a token, set `ADMIN_PASSWORD` and `SECRET_KEY` before starting Flask; local Git credential-manager authentication is used instead.
 
