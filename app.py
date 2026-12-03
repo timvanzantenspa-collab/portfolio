@@ -78,27 +78,7 @@ ADMIN_LOGIN_FAILURE_LIMIT = 5
 ADMIN_LOGIN_FAILURE_WINDOW = 15 * 60
 TRANSLATION_TEXT_LIMIT = 12_000
 TRANSLATION_BATCH_LIMIT = 40
-CONTACT_CHALLENGE_MIN_SECONDS = 9
-CONTACT_CHALLENGE_TTL_SECONDS = 10 * 60
-CONTACT_EMAIL_REVEAL_TOKEN_TTL_SECONDS = 5 * 60
-CONTACT_CHALLENGE_START_LIMIT = 10
-CONTACT_EMAIL_REVEAL_LIMIT = 5
-CONTACT_RATE_LIMIT_WINDOW_SECONDS = 60 * 60
-CONTACT_PROOF_OF_WORK_BITS = 12
-CONTACT_PROOF_OF_WORK_MAX_NONCE = 1_000_000
-CONTACT_GARDEN_PREVIEW_LIMIT = 25
-CONTACT_GARDEN_PREVIEW_MAX_STROKES = 32
-CONTACT_GARDEN_PREVIEW_POINTS_PER_STROKE = 48
-CONTACT_DRAWING_COLORS = {'blue', 'coral', 'sunshine', 'mint'}
-CONTACT_DRAWING_HEX_COLORS = {
-    'blue': '#0101FF',
-    'coral': '#ff6b6b',
-    'sunshine': '#ffd166',
-    'mint': '#43aa8b',
-}
-CONTACT_DRAWINGS_DB_PATH = Path(os.environ.get(
-    'CONTACT_DRAWINGS_DB_PATH', '/var/data/contact-drawings.sqlite3',
-))
+TURNSTILE_VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify'
 VOID_HTML_TAGS = {
     'area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta',
     'param', 'source', 'track', 'wbr',
@@ -966,7 +946,10 @@ def vary_html_by_preferred_language(response):
 
 @app.context_processor
 def inject_preferred_site_language():
-    return {'language': preferred_site_language()}
+    return {
+        'language': preferred_site_language(),
+        'turnstile_site_key': os.environ.get('TURNSTILE_SITE_KEY', '').strip(),
+    }
 
 @app.route('/api/translations')
 def public_site_translations():
@@ -993,381 +976,85 @@ def update_site_language(language):
     response.headers['Cache-Control'] = 'no-store'
     return response
 
-def contact_challenge_response(payload, status=200):
+class TurnstileVerificationUnavailable(Exception):
+    pass
+
+
+def contact_email_response(payload, status=200):
     response = jsonify(payload)
     response.headers['Cache-Control'] = 'no-store'
     response.headers['Pragma'] = 'no-cache'
     response.vary.add('Cookie')
     return response, status
 
-def has_valid_contact_drawing(strokes):
-    if not isinstance(strokes, list) or not 3 <= len(strokes) <= 120:
-        return False
-
-    colors = set()
-    point_count = 0
-    for stroke in strokes:
-        if not isinstance(stroke, dict):
-            return False
-        color = stroke.get('color')
-        points = stroke.get('points')
-        if (
-            not isinstance(color, str)
-            or color not in CONTACT_DRAWING_COLORS
-            or not isinstance(points, list)
-            or len(points) < 2
-        ):
-            return False
-        point_count += len(points)
-        if point_count > 12_000:
-            return False
-        for point in points:
-            if (
-                not isinstance(point, list)
-                or len(point) != 2
-                or any(
-                    isinstance(coordinate, bool)
-                    or not isinstance(coordinate, (int, float))
-                    or not 0 <= coordinate <= 1
-                    for coordinate in point
-                )
-            ):
-                return False
-        colors.add(color)
-    return len(colors) >= 2
 
 def contact_honeypot_was_filled(payload):
     if not isinstance(payload, dict):
         return True
     if any(payload.get(field) for field in ('website', 'email')):
-        app.logger.warning('Contact challenge honeypot was submitted.')
+        app.logger.warning('Email reveal honeypot was submitted.')
         return True
     return False
 
-def has_valid_contact_proof(challenge_id, proof_nonce):
-    if (
-        not isinstance(proof_nonce, str)
-        or not re.fullmatch(r'(?:0|[1-9][0-9]{0,6})', proof_nonce)
-    ):
-        return False
-    nonce = int(proof_nonce)
-    if nonce > CONTACT_PROOF_OF_WORK_MAX_NONCE:
-        return False
-    digest = hashlib.sha256(f'{challenge_id}:{proof_nonce}'.encode()).digest()
-    leading_zero_bits = int.from_bytes(digest[:2], 'big') >> (16 - CONTACT_PROOF_OF_WORK_BITS)
-    return leading_zero_bits == 0
 
-def contact_rate_limit_identity_hashes():
-    rate_limit_session_id = session.get('contact_rate_limit_session')
-    if not isinstance(rate_limit_session_id, str):
-        rate_limit_session_id = secrets.token_urlsafe(24)
-        session['contact_rate_limit_session'] = rate_limit_session_id
-
-    secret_key = app.secret_key
-    if not secret_key:
-        raise RuntimeError('A secret key is required for contact rate limiting.')
-    secret_key_bytes = secret_key if isinstance(secret_key, bytes) else secret_key.encode('utf-8')
-    client_ip = request.remote_addr or ''
-    return (
-        hmac.new(
-            secret_key_bytes,
-            f'ip:{client_ip}'.encode('utf-8'),
-            hashlib.sha256,
-        ).hexdigest(),
-        hmac.new(
-            secret_key_bytes,
-            f'session:{rate_limit_session_id}'.encode('utf-8'),
-            hashlib.sha256,
-        ).hexdigest(),
+def verify_turnstile_token(token, secret):
+    verification_request = Request(
+        TURNSTILE_VERIFY_URL,
+        data=urlencode({'secret': secret, 'response': token}).encode('ascii'),
+        headers={'Content-Type': 'application/x-www-form-urlencoded'},
+        method='POST',
     )
-
-def check_contact_rate_limit(identity_hashes, action, limit):
-    now = time.time()
-    cutoff = now - CONTACT_RATE_LIMIT_WINDOW_SECONDS
-    with closing(sqlite3.connect(CONTACT_DRAWINGS_DB_PATH, timeout=5)) as connection:
-        with connection:
-            connection.execute(
-                'DELETE FROM contact_rate_limit_hits WHERE created_at <= ?',
-                (cutoff,),
-            )
-            retry_after = 0
-            for identity_hash in identity_hashes:
-                count, oldest_hit = connection.execute(
-                    'SELECT COUNT(*), MIN(created_at) FROM contact_rate_limit_hits '
-                    'WHERE identity_hash = ? AND action = ? AND created_at > ?',
-                    (identity_hash, action, cutoff),
-                ).fetchone()
-                if count >= limit:
-                    retry_after = max(
-                        retry_after,
-                        math.ceil(oldest_hit + CONTACT_RATE_LIMIT_WINDOW_SECONDS - now),
-                    )
-            if retry_after:
-                return False, retry_after
-            for identity_hash in identity_hashes:
-                connection.execute(
-                    'INSERT INTO contact_rate_limit_hits (hit_id, identity_hash, action, created_at) '
-                    'VALUES (?, ?, ?, ?)',
-                    (secrets.token_urlsafe(18), identity_hash, action, now),
-                )
-    return True, 0
-
-def initialize_contact_drawings_store():
-    if not CONTACT_DRAWINGS_DB_PATH.parent.is_dir():
-        raise FileNotFoundError(
-            f'Contact drawing storage directory does not exist: {CONTACT_DRAWINGS_DB_PATH.parent}',
-        )
-    with closing(sqlite3.connect(CONTACT_DRAWINGS_DB_PATH, timeout=5)) as connection:
-        with connection:
-            connection.execute(
-                'CREATE TABLE IF NOT EXISTS contact_drawings ('
-                'challenge_id TEXT PRIMARY KEY, created_at REAL NOT NULL, strokes_json TEXT NOT NULL)'
-            )
-            connection.execute(
-                'CREATE TABLE IF NOT EXISTS contact_rate_limit_hits ('
-                'hit_id TEXT PRIMARY KEY, identity_hash TEXT NOT NULL, '
-                'action TEXT NOT NULL, created_at REAL NOT NULL)'
-            )
-            connection.execute(
-                'CREATE INDEX IF NOT EXISTS contact_rate_limit_identity_idx '
-                'ON contact_rate_limit_hits (identity_hash, action, created_at)'
-            )
-
-def save_contact_drawing(challenge_id, strokes):
-    with closing(sqlite3.connect(CONTACT_DRAWINGS_DB_PATH, timeout=5)) as connection:
-        with connection:
-            connection.execute(
-                'INSERT INTO contact_drawings (challenge_id, created_at, strokes_json) VALUES (?, ?, ?)',
-                (challenge_id, time.time(), json.dumps(strokes, separators=(',', ':'))),
-            )
-
-def get_contact_drawings(page, page_size=48):
-    initialize_contact_drawings_store()
-    with closing(sqlite3.connect(CONTACT_DRAWINGS_DB_PATH, timeout=5)) as connection:
-        total = connection.execute(
-            'SELECT COUNT(*) FROM contact_drawings',
-        ).fetchone()[0]
-        rows = connection.execute(
-            'SELECT created_at, strokes_json FROM contact_drawings '
-            'ORDER BY created_at DESC, challenge_id DESC LIMIT ? OFFSET ?',
-            (page_size, (page - 1) * page_size),
-        ).fetchall()
-    drawings = []
-    for created_at, strokes_json in rows:
-        strokes = json.loads(strokes_json)
-        if not has_valid_contact_drawing(strokes):
-            raise ValueError('Stored contact drawing failed validation.')
-        drawings.append({
-            'created_at': time.strftime('%Y-%m-%d', time.gmtime(created_at)),
-            'strokes': strokes,
-        })
-    return drawings, total
-
-def make_contact_drawing_preview(strokes):
-    preview_strokes = []
-    for stroke in strokes[:CONTACT_GARDEN_PREVIEW_MAX_STROKES]:
-        points = stroke['points']
-        if len(points) > CONTACT_GARDEN_PREVIEW_POINTS_PER_STROKE:
-            stride = math.ceil(
-                (len(points) - 1) / (CONTACT_GARDEN_PREVIEW_POINTS_PER_STROKE - 1),
-            )
-            points = points[::stride]
-            if points[-1] != stroke['points'][-1]:
-                points.append(stroke['points'][-1])
-        preview_strokes.append({'color': stroke['color'], 'points': points})
-
-    all_points = [
-        point
-        for stroke in preview_strokes
-        for point in stroke['points']
-    ]
-    min_x = min(point[0] for point in all_points)
-    min_y = min(point[1] for point in all_points)
-    max_x = max(point[0] for point in all_points)
-    max_y = max(point[1] for point in all_points)
-    padding = min(.08, max(.02, max(max_x - min_x, max_y - min_y) * .12))
-    left = max(0, min_x - padding)
-    top = max(0, min_y - padding)
-    right = min(1, max_x + padding)
-    bottom = min(1, max_y + padding)
-    return {
-        'view_box': f'{left:.4f} {top:.4f} {right - left:.4f} {bottom - top:.4f}',
-        'strokes': preview_strokes,
-    }
-
-@app.post('/api/contact/challenge/start')
-def start_contact_challenge():
-    payload = request.get_json(silent=True)
-    if contact_honeypot_was_filled(payload):
-        return contact_challenge_response({'error': 'invalid_request'}, 400)
-    contact_email = os.environ.get('PUBLIC_CONTACT_EMAIL', '').strip()
-    if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', contact_email):
-        app.logger.error('PUBLIC_CONTACT_EMAIL must be configured before email reveal is enabled.')
-        return contact_challenge_response({'error': 'not_configured'}, 503)
     try:
-        initialize_contact_drawings_store()
-    except (OSError, sqlite3.Error):
-        app.logger.exception('Could not initialize public flower drawing storage.')
-        return contact_challenge_response({'error': 'storage_unavailable'}, 503)
+        with urlopen(verification_request, timeout=5) as response:
+            verification = json.loads(response.read())
+    except (OSError, TimeoutError, json.JSONDecodeError, UnicodeDecodeError) as error:
+        raise TurnstileVerificationUnavailable from error
+    if not isinstance(verification, dict):
+        raise TurnstileVerificationUnavailable('Turnstile returned an invalid response.')
+    return verification
 
-    try:
-        allowed, retry_after = check_contact_rate_limit(
-            contact_rate_limit_identity_hashes(),
-            'challenge_start',
-            CONTACT_CHALLENGE_START_LIMIT,
-        )
-    except (OSError, sqlite3.Error, RuntimeError):
-        app.logger.exception('Could not apply contact challenge rate limits.')
-        return contact_challenge_response({'error': 'storage_unavailable'}, 503)
-    if not allowed:
-        response, status = contact_challenge_response(
-            {'error': 'rate_limited', 'retry_after': retry_after},
-            429,
-        )
-        response.headers['Retry-After'] = str(retry_after)
-        return response, status
-
-    session.pop('contact_email_reveal', None)
-    challenge_id = secrets.token_urlsafe(32)
-    session['contact_challenge'] = {
-        'id': challenge_id,
-        'started_at': time.time(),
-    }
-    return contact_challenge_response({
-        'challenge_id': challenge_id,
-        'minimum_seconds': CONTACT_CHALLENGE_MIN_SECONDS,
-        'expires_in': CONTACT_CHALLENGE_TTL_SECONDS,
-        'proof_of_work_bits': CONTACT_PROOF_OF_WORK_BITS,
-    })
-
-@app.post('/api/contact/challenge/complete')
-def complete_contact_challenge():
-    challenge = session.get('contact_challenge')
-    payload = request.get_json(silent=True)
-    if contact_honeypot_was_filled(payload):
-        return contact_challenge_response({'error': 'invalid_request'}, 400)
-    if (
-        not isinstance(challenge, dict)
-        or not isinstance(payload, dict)
-        or not isinstance(payload.get('challenge_id'), str)
-        or not hmac.compare_digest(payload['challenge_id'], challenge.get('id', ''))
-    ):
-        return contact_challenge_response({'error': 'invalid_challenge'}, 400)
-
-    elapsed = time.time() - challenge.get('started_at', 0)
-    if elapsed > CONTACT_CHALLENGE_TTL_SECONDS:
-        session.pop('contact_challenge', None)
-        return contact_challenge_response({'error': 'expired'}, 400)
-    if elapsed < CONTACT_CHALLENGE_MIN_SECONDS:
-        return contact_challenge_response({
-            'error': 'wait',
-            'remaining_seconds': max(1, math.ceil(CONTACT_CHALLENGE_MIN_SECONDS - elapsed)),
-        }, 429)
-    if not has_valid_contact_drawing(payload.get('strokes')):
-        return contact_challenge_response({'error': 'invalid_drawing'}, 400)
-    if not has_valid_contact_proof(challenge['id'], payload.get('proof_nonce')):
-        return contact_challenge_response({'error': 'invalid_proof'}, 400)
-
-    contact_email = os.environ.get('PUBLIC_CONTACT_EMAIL', '').strip()
-    if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', contact_email):
-        app.logger.error('PUBLIC_CONTACT_EMAIL must be configured before email reveal is enabled.')
-        return contact_challenge_response({'error': 'not_configured'}, 503)
-
-    try:
-        save_contact_drawing(challenge['id'], payload['strokes'])
-    except (OSError, sqlite3.Error, RuntimeError):
-        app.logger.exception('Could not save a completed public flower drawing.')
-        return contact_challenge_response({'error': 'storage_unavailable'}, 503)
-
-    session.pop('contact_challenge', None)
-    reveal_token = secrets.token_urlsafe(32)
-    session['contact_email_reveal'] = {
-        'token': reveal_token,
-        'expires_at': time.time() + CONTACT_EMAIL_REVEAL_TOKEN_TTL_SECONDS,
-    }
-    return contact_challenge_response({
-        'reveal_token': reveal_token,
-        'expires_in': CONTACT_EMAIL_REVEAL_TOKEN_TTL_SECONDS,
-    })
 
 @app.post('/api/contact/email')
 def reveal_contact_email():
     payload = request.get_json(silent=True)
     if contact_honeypot_was_filled(payload):
-        return contact_challenge_response({'error': 'invalid_request'}, 400)
-    reveal_session = session.get('contact_email_reveal')
-    if (
-        not isinstance(reveal_session, dict)
-        or not isinstance(payload, dict)
-        or not isinstance(payload.get('reveal_token'), str)
-        or not hmac.compare_digest(payload['reveal_token'], reveal_session.get('token', ''))
-    ):
-        return contact_challenge_response({'error': 'invalid_token'}, 400)
-    if time.time() > reveal_session.get('expires_at', 0):
-        session.pop('contact_email_reveal', None)
-        return contact_challenge_response({'error': 'expired'}, 400)
+        return contact_email_response({'error': 'invalid_request'}, 400)
+
+    token = payload.get('turnstile_token')
+    if not isinstance(token, str) or not token.strip() or len(token) > 2048:
+        return contact_email_response({'error': 'captcha_required'}, 400)
 
     contact_email = os.environ.get('PUBLIC_CONTACT_EMAIL', '').strip()
-    if not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', contact_email):
-        app.logger.error('PUBLIC_CONTACT_EMAIL must be configured before email reveal is enabled.')
-        return contact_challenge_response({'error': 'not_configured'}, 503)
-
-    try:
-        allowed, retry_after = check_contact_rate_limit(
-            contact_rate_limit_identity_hashes(),
-            'email_reveal',
-            CONTACT_EMAIL_REVEAL_LIMIT,
+    site_key = os.environ.get('TURNSTILE_SITE_KEY', '').strip()
+    secret_key = os.environ.get('TURNSTILE_SECRET_KEY', '').strip()
+    if (
+        not re.fullmatch(r'[^@\s]+@[^@\s]+\.[^@\s]+', contact_email)
+        or not site_key
+        or not secret_key
+    ):
+        app.logger.error(
+            'PUBLIC_CONTACT_EMAIL, TURNSTILE_SITE_KEY, and TURNSTILE_SECRET_KEY '
+            'must be configured before email reveal is enabled.',
         )
-    except (OSError, sqlite3.Error, RuntimeError):
-        app.logger.exception('Could not apply email reveal rate limits.')
-        return contact_challenge_response({'error': 'storage_unavailable'}, 503)
-    if not allowed:
-        response, status = contact_challenge_response(
-            {'error': 'rate_limited', 'retry_after': retry_after},
-            429,
-        )
-        response.headers['Retry-After'] = str(retry_after)
-        return response, status
+        return contact_email_response({'error': 'not_configured'}, 503)
 
-    session.pop('contact_email_reveal', None)
-    return contact_challenge_response({'email': contact_email})
+    try:
+        verification = verify_turnstile_token(token.strip(), secret_key)
+    except TurnstileVerificationUnavailable:
+        app.logger.exception('Cloudflare Turnstile verification is unavailable.')
+        return contact_email_response({'error': 'captcha_unavailable'}, 503)
 
-@app.get('/api/contact/garden')
-def contact_garden_preview():
-    try:
-        drawings, total = get_contact_drawings(1, CONTACT_GARDEN_PREVIEW_LIMIT)
-    except (OSError, sqlite3.Error, json.JSONDecodeError, ValueError):
-        app.logger.exception('Could not load the recent public flower drawings.')
-        return contact_challenge_response({'error': 'garden_unavailable'}, 503)
-    return contact_challenge_response({
-        'flowers': [make_contact_drawing_preview(drawing['strokes']) for drawing in drawings],
-        'total': total,
-    })
+    expected_hostname = request.host.split(':', 1)[0].lower()
+    verified_hostname = verification.get('hostname')
+    if (
+        verification.get('success') is not True
+        or not isinstance(verified_hostname, str)
+        or verified_hostname.lower() != expected_hostname
+        or verification.get('action') != 'email_reveal'
+    ):
+        return contact_email_response({'error': 'captcha_failed'}, 400)
 
-@app.route('/drawings')
-def public_contact_drawings():
-    try:
-        page = int(request.args.get('page', '1'))
-    except ValueError:
-        abort(400, description='The gallery page must be a positive integer.')
-    if page < 1:
-        abort(400, description='The gallery page must be a positive integer.')
-    try:
-        page_size = 48
-        drawings, total_drawings = get_contact_drawings(page, page_size)
-    except (OSError, sqlite3.Error, json.JSONDecodeError, ValueError):
-        app.logger.exception('Could not load the public flower drawing gallery.')
-        abort(503, description='The flower gallery is temporarily unavailable.')
-    page_count = max(1, math.ceil(total_drawings / page_size))
-    if page > page_count:
-        abort(404)
-    return render_template(
-        'drawings.html',
-        drawings=drawings,
-        page=page,
-        page_count=page_count,
-        drawing_colors=CONTACT_DRAWING_HEX_COLORS,
-    )
+    return contact_email_response({'email': contact_email})
 
 def downscale_image(filename):
     """Return an optimized image URL or the original video URL."""
@@ -2643,14 +2330,15 @@ def add_security_headers(response):
     response.headers.setdefault(
         'Content-Security-Policy',
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline'; "
+        "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; "
         "style-src 'self' 'unsafe-inline'; "
         "frame-src https://www.youtube.com https://www.youtube-nocookie.com "
             "https://www.instagram.com https://w.soundcloud.com "
-            "https://open.spotify.com https://www.vimeo.com; "
+            "https://open.spotify.com https://www.vimeo.com "
+            "https://challenges.cloudflare.com; "
         "img-src 'self' data: https:; "
         "media-src 'self' https:; "
-        "connect-src 'self'; "
+        "connect-src 'self' https://challenges.cloudflare.com; "
         "object-src 'none'; "
         "base-uri 'self';"
     )
@@ -2674,7 +2362,7 @@ def sitemap():
     namespace = 'http://www.sitemaps.org/schemas/sitemap/0.9'
     ET.register_namespace('', namespace)
     urlset = ET.Element(f'{{{namespace}}}urlset')
-    paths = ['/', '/about', '/drawings', *(f"/projects/{project['slug']}" for project in get_portfolio_projects())]
+    paths = ['/', '/about', *(f"/projects/{project['slug']}" for project in get_portfolio_projects())]
     for path in paths:
         url = ET.SubElement(urlset, f'{{{namespace}}}url')
         ET.SubElement(url, f'{{{namespace}}}loc').text = f'https://timvanzanten.com{path}'

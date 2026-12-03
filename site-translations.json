@@ -175,85 +175,13 @@
         "en": "Portfolio projects",
         "nl": "Portfolio-projecten"
     },
-    "The little garden": {
-        "en": "The little garden",
-        "nl": "De kleine tuin"
-    },
-    "Email drawing challenge": {
-        "en": "Email drawing challenge",
-        "nl": "E-mailtekenuitdaging"
-    },
     "Hey! So you want my email address?": {
         "en": "Hey! So you want my email address?",
         "nl": "Hé! Dus je wilt mijn e-mailadres?"
     },
-    "To make sure you're not a robot (and just someone who really, really wants to get in touch), I've decided to add a little drawing thingy": {
-        "en": "To make sure you're not a robot (and just someone who really, really wants to get in touch), I've decided to add a little drawing thingy",
-        "nl": "Om zeker te weten dat je geen robot bent (maar gewoon iemand die heel, heel graag contact wil opnemen), leek het me leuk om er een klein teken-dingetje van te maken."
-    },
     "Thanks for stopping by. Looking forward to hearing from you!": {
         "en": "Thanks for stopping by. Looking forward to hearing from you!",
         "nl": "Bedankt voor je bezoek. Ik hoor graag van je!"
-    },
-    "Flower garden": {
-        "en": "Flower garden",
-        "nl": "Bloementuin"
-    },
-    "Gathering the flowers...": {
-        "en": "Gathering the flowers...",
-        "nl": "De bloemen worden verzameld..."
-    },
-    "Your flower can be the first.": {
-        "en": "Your flower can be the first.",
-        "nl": "Jouw bloem kan de eerste zijn."
-    },
-    "The garden is temporarily unavailable.": {
-        "en": "The garden is temporarily unavailable.",
-        "nl": "De tuin is tijdelijk niet beschikbaar."
-    },
-    "Choose a drawing color": {
-        "en": "Choose a drawing color",
-        "nl": "Kies een tekenkleur"
-    },
-    "Portfolio blue": {
-        "en": "Portfolio blue",
-        "nl": "Portfolio-blauw"
-    },
-    "Coral": {
-        "en": "Coral",
-        "nl": "Koraal"
-    },
-    "Sunshine": {
-        "en": "Sunshine",
-        "nl": "Zonlicht"
-    },
-    "Mint": {
-        "en": "Mint",
-        "nl": "Mintgroen"
-    },
-    "Use Portfolio blue": {
-        "en": "Use Portfolio blue",
-        "nl": "Gebruik Portfolio-blauw"
-    },
-    "Use coral": {
-        "en": "Use coral",
-        "nl": "Gebruik koraal"
-    },
-    "Use sunshine": {
-        "en": "Use sunshine",
-        "nl": "Gebruik zonlicht"
-    },
-    "Use mint": {
-        "en": "Use mint",
-        "nl": "Gebruik mintgroen"
-    },
-    "Drawing canvas. Use mouse, touch, or stylus to draw a flower. Keyboard: use arrow keys to move and Space to draw.": {
-        "en": "Drawing canvas. Use mouse, touch, or stylus to draw a flower. Keyboard: use arrow keys to move and Space to draw.",
-        "nl": "Tekencanvas. Gebruik een muis, touchscreen of stylus om een bloem te tekenen. Toetsenbord: gebruik de pijltjestoetsen om te bewegen en de spatiebalk om te tekenen."
-    },
-    "Close drawing challenge": {
-        "en": "Close drawing challenge",
-        "nl": "Tekenuitdaging sluiten"
     },
     "Leave this website field empty": {
         "en": "Leave this website field empty",
@@ -263,65 +191,9 @@
         "en": "Leave this email field empty",
         "nl": "Laat dit e-mailveld leeg"
     },
-    "Clear drawing": {
-        "en": "Clear drawing",
-        "nl": "Tekening wissen"
-    },
     "Reveal my email": {
         "en": "Reveal my email",
         "nl": "Toon e-mailadres"
-    },
-    "Use at least two colors.": {
-        "en": "Use at least two colors.",
-        "nl": "Gebruik minstens twee kleuren."
-    },
-    "This drawing challenge expired. Please start again.": {
-        "en": "This drawing challenge expired. Please start again.",
-        "nl": "Deze tekenuitdaging is verlopen. Begin opnieuw."
-    },
-    "We couldn't verify that drawing. Please try again.": {
-        "en": "We couldn't verify that drawing. Please try again.",
-        "nl": "We konden de tekening niet controleren. Probeer het opnieuw."
-    },
-    "The drawing challenge is temporarily unavailable. Please try again later.": {
-        "en": "The drawing challenge is temporarily unavailable. Please try again later.",
-        "nl": "De tekenuitdaging is tijdelijk niet beschikbaar. Probeer het later opnieuw."
-    },
-    "Too many recent attempts. Please try again in {seconds} seconds.": {
-        "en": "Too many recent attempts. Please try again in {seconds} seconds.",
-        "nl": "Je hebt de uitdaging recent vaak geprobeerd. Probeer het over {seconds} seconden opnieuw."
-    },
-    "Preparing your drawing canvas...": {
-        "en": "Preparing your drawing canvas...",
-        "nl": "Je tekencanvas wordt klaargemaakt..."
-    },
-    "Lovely drawing! You can reveal the email now.": {
-        "en": "Lovely drawing! You can reveal the email now.",
-        "nl": "Mooie tekening! Je kunt nu het e-mailadres bekijken."
-    },
-    "The little garden | Tim van Zanten": {
-        "en": "The little garden | Tim van Zanten",
-        "nl": "De kleine tuin | Tim van Zanten"
-    },
-    "A growing, anonymous garden of flowers planted by visitors to Tim van Zanten's portfolio.": {
-        "en": "A growing, anonymous garden of flowers planted by visitors to Tim van Zanten's portfolio.",
-        "nl": "Een groeiende, anonieme tuin met bloemen die bezoekers op het portfolio van Tim van Zanten planten."
-    },
-    "Flower gallery": {
-        "en": "Flower gallery",
-        "nl": "Bloemetjesgalerij"
-    },
-    "A flower planted by a visitor": {
-        "en": "A flower planted by a visitor",
-        "nl": "Een bloem geplant door een bezoeker"
-    },
-    "Planted on": {
-        "en": "Planted on",
-        "nl": "Geplant op"
-    },
-    "No flowers yet. Be the first to plant one from the portfolio.": {
-        "en": "No flowers yet. Be the first to plant one from the portfolio.",
-        "nl": "Nog geen bloemen. Plant de eerste via het portfolio."
     },
     "Previous page": {
         "en": "Previous page",
@@ -350,5 +222,45 @@
     "Email": {
         "en": "Email",
         "nl": "E-mail"
+    },
+    "Email verification": {
+        "en": "Email verification",
+        "nl": "E-mailverificatie"
+    },
+    "Complete the quick CAPTCHA below to reveal it.": {
+        "en": "Complete the quick CAPTCHA below to reveal it.",
+        "nl": "Vul de CAPTCHA hieronder in om mijn e-mailadres te bekijken."
+    },
+    "Close email verification": {
+        "en": "Close email verification",
+        "nl": "E-mailverificatie sluiten"
+    },
+    "Loading CAPTCHA verification...": {
+        "en": "Loading CAPTCHA verification...",
+        "nl": "CAPTCHA-controle wordt geladen..."
+    },
+    "CAPTCHA verification is unavailable. Please try again later.": {
+        "en": "CAPTCHA verification is unavailable. Please try again later.",
+        "nl": "CAPTCHA-controle is niet beschikbaar. Probeer het later opnieuw."
+    },
+    "CAPTCHA verification failed. Please try again.": {
+        "en": "CAPTCHA verification failed. Please try again.",
+        "nl": "CAPTCHA-controle is mislukt. Probeer het opnieuw."
+    },
+    "Email verification is not configured yet.": {
+        "en": "Email verification is not configured yet.",
+        "nl": "E-mailverificatie is nog niet ingesteld."
+    },
+    "We could not reveal the email. Please try again.": {
+        "en": "We could not reveal the email. Please try again.",
+        "nl": "Het e-mailadres kon niet worden getoond. Probeer het opnieuw."
+    },
+    "CAPTCHA verification expired. Please complete it again.": {
+        "en": "CAPTCHA verification expired. Please complete it again.",
+        "nl": "De CAPTCHA-verificatie is verlopen. Vul deze opnieuw in."
+    },
+    "Email revealed. Thanks for getting in touch!": {
+        "en": "Email revealed. Thanks for getting in touch!",
+        "nl": "E-mailadres getoond. Bedankt voor je bericht!"
     }
 }
