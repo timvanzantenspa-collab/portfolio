@@ -49,7 +49,7 @@
                     reject(new Error('Turnstile API did not initialize.'));
                     return;
                 }
-                window.turnstile.ready(() => resolve(window.turnstile));
+                resolve(window.turnstile);
             };
             const onError = () => {
                 script.remove();
